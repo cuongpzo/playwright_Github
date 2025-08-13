@@ -1,11 +1,17 @@
 // @ts-check
 import net from 'net';
+import fs from 'fs';
 import { execSync, spawn } from 'child_process';
 
 const socketPort = process.env.PW_WKWSL_PORT;
 delete process.env.PW_WKWSL_PORT;
 if (!socketPort)
     throw new Error('PW_WKWSL_PORT env var is not set');
+
+const [executable, ...args] = process.argv.slice(2);
+
+if (!(await fs.promises.stat(executable)).isFile())
+    throw new Error(`Executable does not exist. Did you update Playwright recently? Make sure to run npx playwright install webkit-wsl`);
 
 const address = (() => {
     if (execSync('wslinfo --networking-mode', { encoding: 'utf8' }).trim() === 'nat') {
@@ -24,8 +30,6 @@ await new Promise((resolve, reject) => {
     socket.on('connect', resolve);
     socket.on('error', reject);
 });
-
-const [executable, ...args] = process.argv.slice(2);
 
 // 3 is readFD and 4 is writeFD
 const child = spawn(executable, args, {

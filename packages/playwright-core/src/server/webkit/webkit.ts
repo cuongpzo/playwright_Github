@@ -25,6 +25,7 @@ import { BrowserType, kNoXServerRunningError, LaunchLifecycleHooks } from '../br
 import { WKBrowser } from '../webkit/wkBrowser';
 import { spawnAsync } from '../utils/spawnAsync';
 import { registry } from '../registry';
+import { PipeTransport } from '../pipeTransport';
 
 import type { BrowserOptions } from '../browser';
 import type { SdkObject } from '../instrumentation';
@@ -116,7 +117,7 @@ export class WebKit extends BrowserType {
         async amendEnvironment(env, options, userDataDir, isPersistent) {
           return {
             ...env,
-            'CURL_COOKIE_JAR_PATH': process.platform === 'win32' && isPersistent && options.channel !== 'webkit-wsl' ? path.join(userDataDir, 'cookiejar.db') : undefined,
+            'CURL_COOKIE_JAR_PATH': process.platform === 'win32' && isPersistent ? path.join(userDataDir, 'cookiejar.db') : undefined,
           };
         }
       };
@@ -146,8 +147,9 @@ export class WebKit extends BrowserType {
           'PW_WKWSL_PORT': (transportServer.address() as net.AddressInfo)?.port?.toString() ?? '',
         };
       },
-      readPipe: () => readPipe,
-      writePipe: () => writePipe,
+      createTransport(p): ConnectionTransport {
+        return new PipeTransport(writePipe, readPipe);
+      }
     };
   }
 }

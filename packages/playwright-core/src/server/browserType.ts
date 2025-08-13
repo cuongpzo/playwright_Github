@@ -272,7 +272,7 @@ export abstract class BrowserType extends SdkObject {
       if (options.cdpPort !== undefined || !this.supportsPipeTransport())
         transport = await WebSocketTransport.connect(progress, wsEndpoint!);
       else
-        transport = new PipeTransport(processLifecycleHooks.writePipe(launchedProcess), processLifecycleHooks.readPipe(launchedProcess));
+        transport = processLifecycleHooks.createTransport(launchedProcess);
       return { browserProcess, artifactsDir: prepared.artifactsDir, userDataDir: prepared.userDataDir, transport };
     } catch (error) {
       transport?.close();
@@ -353,8 +353,9 @@ export abstract class BrowserType extends SdkObject {
       preLaunch: async () => {},
       onExit: async () => {},
       amendEnvironment: async env => env,
-      readPipe: p => p.stdio[4] as NodeJS.ReadableStream,
-      writePipe: p => p.stdio[3] as NodeJS.WritableStream,
+      createTransport(p): ConnectionTransport {
+        return new PipeTransport(p.stdio[3] as NodeJS.WritableStream, p.stdio[4] as NodeJS.ReadableStream);
+      }
     };
   }
 }
@@ -363,8 +364,7 @@ export type LaunchLifecycleHooks = {
   preLaunch(): Promise<void>;
   onExit(): Promise<void>;
   amendEnvironment(env: Env, options: types.LaunchOptions, userDataDir: string, isPersistent: boolean): Promise<Env>;
-  readPipe(p: ChildProcess): NodeJS.ReadableStream;
-  writePipe(p: ChildProcess): NodeJS.WritableStream;
+  createTransport(p: ChildProcess): ConnectionTransport;
 };
 
 function copyTestHooks(from: object, to: object) {
